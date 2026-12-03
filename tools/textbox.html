@@ -8,6 +8,9 @@
   <meta name="apple-mobile-web-app-title" content="Textbox">
   <meta name="theme-color" content="#f4f1ea">
   <title>Textbox</title>
+  <link rel="icon" type="image/png" href="textbox-icon.png" sizes="180x180">
+  <link rel="apple-touch-icon" href="textbox-icon.png">
+  <link rel="manifest" href="textbox.webmanifest">
   <style>
     :root {
       --ink: #1c1915;
@@ -19,7 +22,8 @@
       --blue-press: #1e3a8a;
       --red: #b91c1c;
       --red-press: #fef2f2;
-      --shadow: 0 -8px 24px rgba(28, 25, 21, 0.06);
+      --peach: #f6c1a8;
+      --peach-press: #f0b094;
     }
 
     * { box-sizing: border-box; }
@@ -63,46 +67,64 @@
       font-variant-numeric: tabular-nums;
     }
 
-    #text {
-      flex: 1 1 auto;
-      min-height: 160px;
-      width: 100%;
-      margin: 0;
-      padding: 12px 16px 20px;
+    .tabs {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      padding: 0 16px 10px;
       padding-left: max(16px, env(safe-area-inset-left));
       padding-right: max(16px, env(safe-area-inset-right));
-      border: 0;
-      resize: none;
-      background: var(--field);
-      color: var(--ink);
-      font: inherit;
-      font-size: 17px;
-      line-height: 1.45;
-      outline: none;
     }
 
-    #text::placeholder { color: #a39b91; }
+    .tabs button {
+      height: 48px;
+      border: 1px solid var(--line);
+      border-radius: 999px;
+      background: transparent;
+      color: var(--muted);
+      font-weight: 650;
+    }
+
+    .tabs button[aria-selected="true"] {
+      background: #fff;
+      color: var(--ink);
+      border-color: var(--peach);
+      box-shadow: inset 0 0 0 1px var(--peach);
+    }
+
+    main {
+      flex: 1 1 auto;
+      display: flex;
+      flex-direction: column;
+      min-height: 0;
+    }
+
+    .panel {
+      flex: 1 1 auto;
+      display: flex;
+      flex-direction: column;
+      min-height: 0;
+    }
+
+    .panel[hidden] { display: none; }
 
     .actions {
-      position: sticky;
-      bottom: 0;
-      display: flex;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
       gap: 10px;
-      padding: 12px 16px;
+      padding: 0 16px 10px;
       padding-left: max(16px, env(safe-area-inset-left));
       padding-right: max(16px, env(safe-area-inset-right));
-      padding-bottom: calc(12px + env(safe-area-inset-bottom));
-      background: var(--paper);
-      box-shadow: var(--shadow);
     }
 
     button {
-      flex: 1 1 0;
       height: 56px;
+      padding: 0 10px;
       border-radius: 14px;
       font: inherit;
       font-size: 16px;
       font-weight: 650;
+      line-height: 1.15;
       cursor: pointer;
       -webkit-tap-highlight-color: transparent;
     }
@@ -123,6 +145,24 @@
 
     #clear:active:not(:disabled) { background: var(--red-press); }
 
+    #save,
+    #memory-add {
+      border: 0;
+      background: var(--peach);
+      color: var(--ink);
+    }
+
+    #save:active:not(:disabled),
+    #memory-add:active:not(:disabled) { background: var(--peach-press); }
+
+    .export {
+      border: 2px solid var(--line);
+      background: transparent;
+      color: var(--ink);
+    }
+
+    .export:active { background: #fff; }
+
     button:disabled {
       opacity: 0.4;
       cursor: default;
@@ -130,17 +170,132 @@
 
     #hint {
       margin: 0;
-      padding: 0 16px 8px;
+      padding: 0 16px 10px;
       padding-left: max(16px, env(safe-area-inset-left));
       padding-right: max(16px, env(safe-area-inset-right));
       color: var(--muted);
       font-size: 13px;
+      line-height: 1.4;
+    }
+
+    #text,
+    #memory-value,
+    #memory-name {
+      width: 100%;
+      margin: 0;
+      border: 0;
+      background: var(--field);
+      color: var(--ink);
+      font: inherit;
+      font-size: 17px;
+      line-height: 1.45;
+      outline: none;
+    }
+
+    #text {
+      flex: 1 1 auto;
+      min-height: 160px;
+      padding: 12px 16px 20px;
+      padding-left: max(16px, env(safe-area-inset-left));
+      padding-right: max(16px, env(safe-area-inset-right));
+      padding-bottom: calc(20px + env(safe-area-inset-bottom));
+      resize: none;
+    }
+
+    #text::placeholder,
+    #memory-value::placeholder,
+    #memory-name::placeholder { color: #a39b91; }
+
+    .memory-form {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      padding: 0 16px 12px;
+      padding-left: max(16px, env(safe-area-inset-left));
+      padding-right: max(16px, env(safe-area-inset-right));
+    }
+
+    #memory-name,
+    #memory-value {
+      border-radius: 14px;
+      padding: 12px 14px;
+    }
+
+    #memory-value {
+      min-height: 96px;
+      resize: vertical;
+    }
+
+    .memory-actions {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    #memory-list {
+      flex: 1 1 auto;
+      overflow: auto;
+      margin: 0;
+      padding: 0 16px calc(16px + env(safe-area-inset-bottom));
+      padding-left: max(16px, env(safe-area-inset-left));
+      padding-right: max(16px, env(safe-area-inset-right));
+      list-style: none;
+    }
+
+    .memory-item {
+      background: var(--field);
+      border-radius: 14px;
+      padding: 12px;
+      margin-bottom: 10px;
+    }
+
+    .memory-item h2 {
+      margin: 0 0 6px;
+      font-size: 14px;
+      letter-spacing: 0.01em;
+    }
+
+    .memory-item p {
+      margin: 0 0 10px;
+      white-space: pre-wrap;
+      word-break: break-word;
+      font-size: 16px;
+      line-height: 1.4;
+    }
+
+    .memory-item .row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+
+    .memory-item button {
+      height: 44px;
+      font-size: 15px;
+    }
+
+    .memory-copy {
+      border: 0;
+      background: var(--blue);
+      color: #fff;
+    }
+
+    .memory-remove {
+      border: 2px solid var(--red);
+      background: transparent;
+      color: var(--red);
+    }
+
+    .empty {
+      margin: 4px 0 0;
+      color: var(--muted);
+      font-size: 15px;
     }
 
     #toast {
       position: fixed;
       left: 50%;
-      bottom: calc(84px + env(safe-area-inset-bottom));
+      bottom: calc(24px + env(safe-area-inset-bottom));
       transform: translateX(-50%) translateY(8px);
       max-width: calc(100% - 32px);
       padding: 10px 16px;
@@ -151,6 +306,7 @@
       opacity: 0;
       pointer-events: none;
       transition: opacity 160ms ease, transform 160ms ease;
+      z-index: 2;
     }
 
     #toast.show {
@@ -164,37 +320,89 @@
     <h1>Textbox</h1>
     <p id="count" aria-live="polite">0 characters</p>
   </header>
-  <textarea id="text" placeholder="Start typing…" autocomplete="off"></textarea>
-  <p id="hint">⌘/Ctrl + Enter copies. Text stays on this device.</p>
-  <div class="actions">
-    <button type="button" id="copy" disabled>Copy to Clipboard</button>
-    <button type="button" id="clear" disabled>Clear Everything</button>
+  <div class="tabs" role="tablist" aria-label="Textbox">
+    <button type="button" id="tab-write" role="tab" aria-selected="true" aria-controls="panel-write">Write</button>
+    <button type="button" id="tab-memory" role="tab" aria-selected="false" aria-controls="panel-memory">Memory</button>
   </div>
+  <main>
+    <section id="panel-write" class="panel" role="tabpanel" aria-labelledby="tab-write">
+      <div class="actions">
+        <button type="button" id="copy" disabled>Copy to Clipboard</button>
+        <button type="button" id="clear" disabled>Clear Everything</button>
+        <button type="button" id="save" disabled>Save again</button>
+        <button type="button" id="export" class="export">Export JSON</button>
+      </div>
+      <p id="hint">Save again keeps a copy in Memory on this device. Add this page to the iPhone home screen or the desktop for the icon.</p>
+      <textarea id="text" placeholder="Start typing…" autocomplete="off"></textarea>
+    </section>
+    <section id="panel-memory" class="panel" role="tabpanel" aria-labelledby="tab-memory" hidden>
+      <form id="memory-form" class="memory-form">
+        <input id="memory-name" type="text" placeholder="Name (optional)" autocomplete="off" enterkeyhint="next">
+        <textarea id="memory-value" placeholder="Value to remember…" autocomplete="off"></textarea>
+        <div class="memory-actions">
+          <button type="submit" id="memory-add" disabled>Add to memory</button>
+          <button type="button" id="export-memory" class="export">Export JSON</button>
+        </div>
+      </form>
+      <ul id="memory-list"></ul>
+    </section>
+  </main>
   <div id="toast" role="status" aria-live="polite"></div>
   <script>
     (function () {
-      var STORAGE_KEY = "textbox-content";
+      var TEXT_KEY = "textbox-content";
+      var MEMORY_KEY = "textbox-memories";
       var text = document.getElementById("text");
       var copyButton = document.getElementById("copy");
       var clearButton = document.getElementById("clear");
+      var saveButton = document.getElementById("save");
       var count = document.getElementById("count");
       var toast = document.getElementById("toast");
+      var memoryName = document.getElementById("memory-name");
+      var memoryValue = document.getElementById("memory-value");
+      var memoryAdd = document.getElementById("memory-add");
+      var memoryList = document.getElementById("memory-list");
+      var tabWrite = document.getElementById("tab-write");
+      var tabMemory = document.getElementById("tab-memory");
+      var panelWrite = document.getElementById("panel-write");
+      var panelMemory = document.getElementById("panel-memory");
       var toastTimer = 0;
+      var memories = readMemories();
+      var onWriteTab = true;
 
-      function readSaved() {
+      function readText() {
         try {
-          return localStorage.getItem(STORAGE_KEY) || "";
+          return localStorage.getItem(TEXT_KEY) || "";
         } catch (err) {
           return "";
         }
       }
 
-      function save() {
+      function readMemories() {
         try {
-          localStorage.setItem(STORAGE_KEY, text.value);
+          var raw = localStorage.getItem(MEMORY_KEY);
+          var parsed = raw ? JSON.parse(raw) : [];
+          return Array.isArray(parsed) ? parsed : [];
         } catch (err) {
-          /* Private mode can block storage; the field still works. */
+          return [];
         }
+      }
+
+      function writeStore(key, value) {
+        try {
+          localStorage.setItem(key, value);
+          return true;
+        } catch (err) {
+          return false;
+        }
+      }
+
+      function saveText() {
+        return writeStore(TEXT_KEY, text.value);
+      }
+
+      function saveMemories() {
+        return writeStore(MEMORY_KEY, JSON.stringify(memories));
       }
 
       function showToast(message) {
@@ -206,74 +414,238 @@
         }, 1600);
       }
 
-      function sync() {
+      function syncWrite() {
         var length = text.value.length;
         var empty = length === 0;
         copyButton.disabled = empty;
         clearButton.disabled = empty;
-        count.textContent = length === 1 ? "1 character" : length + " characters";
+        saveButton.disabled = empty;
+        if (onWriteTab) {
+          count.textContent = length === 1 ? "1 character" : length + " characters";
+        }
       }
 
-      function fallbackCopy() {
-        var start = text.selectionStart;
-        var end = text.selectionEnd;
-        text.focus();
-        text.setSelectionRange(0, text.value.length);
+      function syncMemoryCount() {
+        if (!onWriteTab) {
+          count.textContent = memories.length === 1 ? "1 saved" : memories.length + " saved";
+        }
+      }
+
+      function newId() {
+        return Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+      }
+
+      function remember(name, value) {
+        var latest = memories[0];
+        if (latest && latest.name === name && latest.value === value) {
+          return true;
+        }
+        memories.unshift({
+          id: newId(),
+          name: name,
+          value: value,
+          savedAt: new Date().toISOString()
+        });
+        return saveMemories();
+      }
+
+      function fallbackCopy(value) {
+        var el = document.createElement("textarea");
+        el.value = value;
+        el.setAttribute("readonly", "");
+        el.style.position = "fixed";
+        el.style.top = "0";
+        el.style.left = "0";
+        el.style.fontSize = "16px";
+        el.style.opacity = "0";
+        document.body.appendChild(el);
+        el.focus();
+        el.select();
+        el.setSelectionRange(0, value.length);
         var ok = false;
         try {
           ok = document.execCommand("copy");
         } catch (err) {
           ok = false;
         }
-        if (!ok && start != null && end != null) {
-          text.setSelectionRange(start, end);
-        }
+        document.body.removeChild(el);
         return ok;
       }
 
-      function copy() {
-        var value = text.value;
-        if (value.length === 0) {
+      function copyValue(value) {
+        if (!value) {
           showToast("Nothing to copy");
           return;
         }
-
-        var secureClipboard = navigator.clipboard && window.isSecureContext;
-        if (secureClipboard) {
+        if (navigator.clipboard && window.isSecureContext) {
           navigator.clipboard.writeText(value).then(function () {
             showToast("Copied to clipboard");
           }).catch(function () {
-            showToast(fallbackCopy() ? "Copied to clipboard" : "Couldn't copy");
+            showToast(fallbackCopy(value) ? "Copied to clipboard" : "Couldn't copy");
           });
           return;
         }
+        showToast(fallbackCopy(value) ? "Copied to clipboard" : "Couldn't copy");
+      }
 
-        showToast(fallbackCopy() ? "Copied to clipboard" : "Couldn't copy");
+      function saveAgain() {
+        if (!text.value) {
+          showToast("Nothing to save");
+          return;
+        }
+        var stored = saveText() && remember("", text.value);
+        renderMemories();
+        showToast(stored ? "Saved" : "Couldn't save");
       }
 
       function clearAll() {
         text.value = "";
-        save();
-        sync();
+        saveText();
+        syncWrite();
         text.focus();
         showToast("Cleared");
       }
 
-      text.value = readSaved();
-      sync();
+      function exportJson() {
+        var payload = {
+          exportedAt: new Date().toISOString(),
+          "textbox-content": text.value,
+          "textbox-memories": memories
+        };
+        var blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
+        var url = URL.createObjectURL(blob);
+        var link = document.createElement("a");
+        link.href = url;
+        link.download = "textbox-store.json";
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+        URL.revokeObjectURL(url);
+        showToast("Exported JSON");
+      }
+
+      function renderMemories() {
+        memoryList.replaceChildren();
+        if (!memories.length) {
+          var empty = document.createElement("li");
+          empty.className = "empty";
+          empty.textContent = "Nothing in memory yet.";
+          memoryList.appendChild(empty);
+          syncMemoryCount();
+          return;
+        }
+        memories.forEach(function (item) {
+          var li = document.createElement("li");
+          li.className = "memory-item";
+          if (item.name) {
+            var title = document.createElement("h2");
+            title.textContent = item.name;
+            li.appendChild(title);
+          }
+          var body = document.createElement("p");
+          body.textContent = item.value;
+          var row = document.createElement("div");
+          row.className = "row";
+          var copyItem = document.createElement("button");
+          copyItem.type = "button";
+          copyItem.className = "memory-copy";
+          copyItem.textContent = "Copy";
+          copyItem.setAttribute("data-id", item.id);
+          var removeItem = document.createElement("button");
+          removeItem.type = "button";
+          removeItem.className = "memory-remove";
+          removeItem.textContent = "Remove";
+          removeItem.setAttribute("data-id", item.id);
+          row.appendChild(copyItem);
+          row.appendChild(removeItem);
+          li.appendChild(body);
+          li.appendChild(row);
+          memoryList.appendChild(li);
+        });
+        syncMemoryCount();
+      }
+
+      function showTab(write) {
+        onWriteTab = write;
+        panelWrite.hidden = !write;
+        panelMemory.hidden = write;
+        tabWrite.setAttribute("aria-selected", write ? "true" : "false");
+        tabMemory.setAttribute("aria-selected", write ? "false" : "true");
+        if (write) {
+          syncWrite();
+        } else {
+          syncMemoryCount();
+        }
+      }
+
+      text.value = readText();
+      syncWrite();
+      renderMemories();
 
       text.addEventListener("input", function () {
-        save();
-        sync();
+        saveText();
+        syncWrite();
       });
 
-      copyButton.addEventListener("click", copy);
+      window.addEventListener("pagehide", saveText);
+      document.addEventListener("visibilitychange", function () {
+        if (document.visibilityState === "hidden") saveText();
+      });
+
+      copyButton.addEventListener("click", function () { copyValue(text.value); });
       clearButton.addEventListener("click", clearAll);
+      saveButton.addEventListener("click", saveAgain);
+      document.getElementById("export").addEventListener("click", exportJson);
+      document.getElementById("export-memory").addEventListener("click", exportJson);
+
+      memoryValue.addEventListener("input", function () {
+        memoryAdd.disabled = memoryValue.value.length === 0;
+      });
+
+      document.getElementById("memory-form").addEventListener("submit", function (event) {
+        event.preventDefault();
+        var value = memoryValue.value;
+        if (!value) {
+          showToast("Nothing to save");
+          return;
+        }
+        var stored = remember(memoryName.value.trim(), value);
+        if (!stored) {
+          showToast("Couldn't save");
+          return;
+        }
+        memoryName.value = "";
+        memoryValue.value = "";
+        memoryAdd.disabled = true;
+        renderMemories();
+        showToast("Saved");
+      });
+
+      memoryList.addEventListener("click", function (event) {
+        var button = event.target.closest("button");
+        if (!button) return;
+        var id = button.getAttribute("data-id");
+        var index = memories.findIndex(function (item) { return item.id === id; });
+        if (index < 0) return;
+        if (button.classList.contains("memory-copy")) {
+          copyValue(memories[index].value);
+          return;
+        }
+        if (button.classList.contains("memory-remove")) {
+          memories.splice(index, 1);
+          saveMemories();
+          renderMemories();
+          showToast("Removed");
+        }
+      });
+
+      tabWrite.addEventListener("click", function () { showTab(true); });
+      tabMemory.addEventListener("click", function () { showTab(false); });
 
       document.addEventListener("keydown", function (event) {
         if ((event.metaKey || event.ctrlKey) && event.key === "Enter") {
           event.preventDefault();
-          copy();
+          if (onWriteTab) copyValue(text.value);
         }
       });
     })();

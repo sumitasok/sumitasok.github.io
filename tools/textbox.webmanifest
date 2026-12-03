@@ -1,0 +1,17 @@
+{
+  "name": "Textbox",
+  "short_name": "Textbox",
+  "start_url": "textbox.html",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#ffffff",
+  "theme_color": "#f4f1ea",
+  "icons": [
+    {
+      "src": "textbox-icon.png",
+      "sizes": "180x180",
+      "type": "image/png",
+      "purpose": "any"
+    }
+  ]
+}
