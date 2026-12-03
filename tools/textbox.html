@@ -1,0 +1,282 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Textbox">
+  <meta name="theme-color" content="#f4f1ea">
+  <title>Textbox</title>
+  <style>
+    :root {
+      --ink: #1c1915;
+      --muted: #6b645c;
+      --paper: #f4f1ea;
+      --field: #fffcf7;
+      --line: #e4ddd2;
+      --blue: #1d4ed8;
+      --blue-press: #1e3a8a;
+      --red: #b91c1c;
+      --red-press: #fef2f2;
+      --shadow: 0 -8px 24px rgba(28, 25, 21, 0.06);
+    }
+
+    * { box-sizing: border-box; }
+
+    html, body {
+      margin: 0;
+      height: 100%;
+    }
+
+    body {
+      min-height: 100dvh;
+      display: flex;
+      flex-direction: column;
+      background: var(--paper);
+      color: var(--ink);
+      font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+      padding-top: env(safe-area-inset-top);
+    }
+
+    header {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 14px 16px 8px;
+      padding-left: max(16px, env(safe-area-inset-left));
+      padding-right: max(16px, env(safe-area-inset-right));
+    }
+
+    h1 {
+      margin: 0;
+      font-size: 18px;
+      font-weight: 650;
+      letter-spacing: -0.02em;
+    }
+
+    #count {
+      margin: 0;
+      color: var(--muted);
+      font-size: 14px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    #text {
+      flex: 1 1 auto;
+      min-height: 160px;
+      width: 100%;
+      margin: 0;
+      padding: 12px 16px 20px;
+      padding-left: max(16px, env(safe-area-inset-left));
+      padding-right: max(16px, env(safe-area-inset-right));
+      border: 0;
+      resize: none;
+      background: var(--field);
+      color: var(--ink);
+      font: inherit;
+      font-size: 17px;
+      line-height: 1.45;
+      outline: none;
+    }
+
+    #text::placeholder { color: #a39b91; }
+
+    .actions {
+      position: sticky;
+      bottom: 0;
+      display: flex;
+      gap: 10px;
+      padding: 12px 16px;
+      padding-left: max(16px, env(safe-area-inset-left));
+      padding-right: max(16px, env(safe-area-inset-right));
+      padding-bottom: calc(12px + env(safe-area-inset-bottom));
+      background: var(--paper);
+      box-shadow: var(--shadow);
+    }
+
+    button {
+      flex: 1 1 0;
+      height: 56px;
+      border-radius: 14px;
+      font: inherit;
+      font-size: 16px;
+      font-weight: 650;
+      cursor: pointer;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    #copy {
+      border: 0;
+      background: var(--blue);
+      color: #fff;
+    }
+
+    #copy:active:not(:disabled) { background: var(--blue-press); }
+
+    #clear {
+      border: 2px solid var(--red);
+      background: transparent;
+      color: var(--red);
+    }
+
+    #clear:active:not(:disabled) { background: var(--red-press); }
+
+    button:disabled {
+      opacity: 0.4;
+      cursor: default;
+    }
+
+    #hint {
+      margin: 0;
+      padding: 0 16px 8px;
+      padding-left: max(16px, env(safe-area-inset-left));
+      padding-right: max(16px, env(safe-area-inset-right));
+      color: var(--muted);
+      font-size: 13px;
+    }
+
+    #toast {
+      position: fixed;
+      left: 50%;
+      bottom: calc(84px + env(safe-area-inset-bottom));
+      transform: translateX(-50%) translateY(8px);
+      max-width: calc(100% - 32px);
+      padding: 10px 16px;
+      border-radius: 999px;
+      background: #1c1915;
+      color: #fff;
+      font-size: 15px;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 160ms ease, transform 160ms ease;
+    }
+
+    #toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Textbox</h1>
+    <p id="count" aria-live="polite">0 characters</p>
+  </header>
+  <textarea id="text" placeholder="Start typing…" autocomplete="off"></textarea>
+  <p id="hint">⌘/Ctrl + Enter copies. Text stays on this device.</p>
+  <div class="actions">
+    <button type="button" id="copy" disabled>Copy to Clipboard</button>
+    <button type="button" id="clear" disabled>Clear Everything</button>
+  </div>
+  <div id="toast" role="status" aria-live="polite"></div>
+  <script>
+    (function () {
+      var STORAGE_KEY = "textbox-content";
+      var text = document.getElementById("text");
+      var copyButton = document.getElementById("copy");
+      var clearButton = document.getElementById("clear");
+      var count = document.getElementById("count");
+      var toast = document.getElementById("toast");
+      var toastTimer = 0;
+
+      function readSaved() {
+        try {
+          return localStorage.getItem(STORAGE_KEY) || "";
+        } catch (err) {
+          return "";
+        }
+      }
+
+      function save() {
+        try {
+          localStorage.setItem(STORAGE_KEY, text.value);
+        } catch (err) {
+          /* Private mode can block storage; the field still works. */
+        }
+      }
+
+      function showToast(message) {
+        toast.textContent = message;
+        toast.classList.add("show");
+        window.clearTimeout(toastTimer);
+        toastTimer = window.setTimeout(function () {
+          toast.classList.remove("show");
+        }, 1600);
+      }
+
+      function sync() {
+        var length = text.value.length;
+        var empty = length === 0;
+        copyButton.disabled = empty;
+        clearButton.disabled = empty;
+        count.textContent = length === 1 ? "1 character" : length + " characters";
+      }
+
+      function fallbackCopy() {
+        var start = text.selectionStart;
+        var end = text.selectionEnd;
+        text.focus();
+        text.setSelectionRange(0, text.value.length);
+        var ok = false;
+        try {
+          ok = document.execCommand("copy");
+        } catch (err) {
+          ok = false;
+        }
+        if (!ok && start != null && end != null) {
+          text.setSelectionRange(start, end);
+        }
+        return ok;
+      }
+
+      function copy() {
+        var value = text.value;
+        if (value.length === 0) {
+          showToast("Nothing to copy");
+          return;
+        }
+
+        var secureClipboard = navigator.clipboard && window.isSecureContext;
+        if (secureClipboard) {
+          navigator.clipboard.writeText(value).then(function () {
+            showToast("Copied to clipboard");
+          }).catch(function () {
+            showToast(fallbackCopy() ? "Copied to clipboard" : "Couldn't copy");
+          });
+          return;
+        }
+
+        showToast(fallbackCopy() ? "Copied to clipboard" : "Couldn't copy");
+      }
+
+      function clearAll() {
+        text.value = "";
+        save();
+        sync();
+        text.focus();
+        showToast("Cleared");
+      }
+
+      text.value = readSaved();
+      sync();
+
+      text.addEventListener("input", function () {
+        save();
+        sync();
+      });
+
+      copyButton.addEventListener("click", copy);
+      clearButton.addEventListener("click", clearAll);
+
+      document.addEventListener("keydown", function (event) {
+        if ((event.metaKey || event.ctrlKey) && event.key === "Enter") {
+          event.preventDefault();
+          copy();
+        }
+      });
+    })();
+  </script>
+</body>
+</html>
